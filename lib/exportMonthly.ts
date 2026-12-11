@@ -60,8 +60,10 @@ function drawChart(
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, W, H);
 
-  // Τίτλος + σύνολο περιόδου
-  const total = months.reduce((a, m) => a + m[chart.metric], 0);
+  // Τίτλος + σύνολο περιόδου (μόνο πραγματικοί μήνες — όχι προβλέψεις)
+  const total = months
+    .filter((m) => !m.isForecast)
+    .reduce((a, m) => a + m[chart.metric], 0);
   ctx.fillStyle = chart.color;
   ctx.fillRect(0, 6 * s, 3 * s, 16 * s);
   ctx.fillStyle = "#111726";
@@ -125,9 +127,12 @@ function drawChart(
     const h = (v / max) * plotH;
     const x = cx - barW / 2;
     const y = bottom - h;
-    const partial = partialLast && i === n - 1;
+    const isFuture = !!m.isForecast;
+    // Ο τρέχων (ημιτελής) μήνας εντοπίζεται από την παρουσία `forecast` (αναλογία),
+    // όχι από τη θέση — γιατί μετά ακολουθούν οι μήνες πρόβλεψης.
+    const partial = !isFuture && (!!m.forecast || (partialLast && i === n - 1));
 
-    ctx.globalAlpha = partial ? 0.4 : 1;
+    ctx.globalAlpha = partial || isFuture ? 0.4 : 1;
     ctx.fillStyle = chart.color;
     ctx.beginPath();
     if (h > r) {
@@ -144,12 +149,27 @@ function drawChart(
     ctx.fill();
     ctx.globalAlpha = 1;
 
-    // Τιμή πάνω από τη μπάρα
+    // Μήνες πρόβλεψης: διακεκομμένο περίγραμμα για σαφή διάκριση.
+    if (isFuture && h > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.9;
+      ctx.strokeStyle = chart.color;
+      ctx.lineWidth = 1.2 * s;
+      ctx.setLineDash([4 * s, 3 * s]);
+      ctx.strokeRect(x, y, barW, h);
+      ctx.restore();
+    }
+
+    // Τιμή πάνω από τη μπάρα (* = σε εξέλιξη, ~ = πρόβλεψη)
     ctx.fillStyle = "#111726";
     ctx.font = `700 ${labelPx}px ${FONT}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "bottom";
-    ctx.fillText(nf.format(v) + (partial ? "*" : ""), cx, y - 5 * s);
+    ctx.fillText(
+      (isFuture ? "~" : "") + nf.format(v) + (partial ? "*" : ""),
+      cx,
+      y - 5 * s
+    );
 
     // Ετικέτα μήνα
     ctx.fillStyle = "#4a5470";
@@ -209,7 +229,8 @@ export async function exportMonthlyPdf(
   hc.font = `500 ${10.5 * s}px ${FONT}`;
   hc.fillText(
     `Εξαγωγή: ${now.toLocaleDateString("el-GR")} ${now.toLocaleTimeString("el-GR", { hour: "2-digit", minute: "2-digit" })}` +
-      (data.partialLast ? "  ·  * ο τελευταίος μήνας είναι σε εξέλιξη (μερικά στοιχεία)" : ""),
+      (data.partialLast ? "  ·  * μήνας σε εξέλιξη (μερικά στοιχεία)" : "") +
+      (data.hasForecast ? "  ·  ~ πρόβλεψη (τάση + εποχικότητα + γεγονότα)" : ""),
     0,
     72 * s
   );

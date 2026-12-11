@@ -73,13 +73,22 @@ export interface MonthPoint {
   daysElapsed?: number;
   /** Ημέρες του μήνα */
   daysInMonth?: number;
+  /**
+   * true για ΜΕΛΛΟΝΤΙΚΟΥΣ μήνες πρόβλεψης (όχι πραγματικά δεδομένα GA4).
+   * Οι τιμές pageViews/users/sessions είναι τότε η πρόβλεψη του μήνα.
+   */
+  isForecast?: boolean;
+  /** Σημείωση πρόβλεψης (εποχικότητα / μεγάλα γεγονότα) */
+  note?: string;
 }
 
 /** Απάντηση του /api/monthly — μηνιαία ιστορικά στοιχεία. */
 export interface MonthlyData {
   months: MonthPoint[];
-  /** true αν ο τελευταίος μήνας είναι ο τρέχων (ημιτελής) */
+  /** true αν ο τελευταίος ΠΡΑΓΜΑΤΙΚΟΣ μήνας είναι ο τρέχων (ημιτελής) */
   partialLast: boolean;
+  /** true αν περιλαμβάνονται μήνες πρόβλεψης (isForecast) */
+  hasForecast?: boolean;
   demo: boolean;
   generatedAt: string;
 }

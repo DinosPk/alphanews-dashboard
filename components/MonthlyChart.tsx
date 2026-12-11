@@ -38,12 +38,19 @@ export default function MonthlyChart({
 }) {
   // Τρέχων μήνας: πραγματική τιμή (συμπαγής) + υπόλοιπο έως την πρόβλεψη
   // (θαμπό, στοιβαγμένο από πάνω). Το ύψος της στήλης = πρόβλεψη μήνα.
-  const rows = data.map((d) => ({
-    ...d,
-    value: d[metric],
-    rest: d.forecast ? Math.max(0, d.forecast[metric] - d[metric]) : 0,
-  }));
-  const lastYm = data[data.length - 1]?.ym;
+  // Μελλοντικός μήνας πρόβλεψης (isForecast): όλη η στήλη «θαμπή/διακεκομμένη».
+  const rows = data.map((d) => {
+    if (d.isForecast) {
+      return { ...d, value: 0, rest: d[metric] };
+    }
+    return {
+      ...d,
+      value: d[metric],
+      rest: d.forecast ? Math.max(0, d.forecast[metric] - d[metric]) : 0,
+    };
+  });
+  // Τελευταίος ΠΡΑΓΜΑΤΙΚΟΣ μήνας (όχι πρόβλεψη), για το styling του «σε εξέλιξη».
+  const lastRealYm = [...data].reverse().find((d) => !d.isForecast)?.ym;
 
   return (
     <ResponsiveContainer width="100%" height={240}>
@@ -78,7 +85,7 @@ export default function MonthlyChart({
           content={({ active, payload, label }) => {
             if (!active || !payload?.length) return null;
             const d = payload[0].payload as (typeof rows)[number];
-            const partial = partialLast && d.ym === lastYm;
+            const partial = partialLast && !d.isForecast && d.ym === lastRealYm;
             return (
               <div
                 style={{
@@ -88,21 +95,38 @@ export default function MonthlyChart({
                   padding: "10px 12px",
                   fontSize: 13,
                   color: "#eef2fb",
+                  maxWidth: 240,
                 }}
               >
-                <div style={{ color: "#9aa6c2", marginBottom: 4 }}>{label}</div>
+                <div style={{ color: "#9aa6c2", marginBottom: 4 }}>
+                  {label}
+                  {d.isForecast && (
+                    <span style={{ color: "#ffb020", fontWeight: 700 }}>
+                      {" "}· πρόβλεψη
+                    </span>
+                  )}
+                </div>
                 <div>
-                  {name}: <strong>{nf.format(d.value)}</strong>
+                  {name}:{" "}
+                  <strong>
+                    {d.isForecast ? "~" : ""}
+                    {nf.format(d.isForecast ? d[metric] : d.value)}
+                  </strong>
                   {partial &&
                     (d.daysElapsed
                       ? ` (${d.daysElapsed}/${d.daysInMonth} ημέρες)`
                       : " (μερικός μήνας)")}
                 </div>
-                {d.forecast && (
+                {d.forecast && !d.isForecast && (
                   <div style={{ color: "#9aa6c2", marginTop: 2 }}>
                     Πρόβλεψη μήνα: <strong style={{ color: "#eef2fb" }}>
                       ~{nf.format(d.forecast[metric])}
                     </strong>
+                  </div>
+                )}
+                {d.isForecast && d.note && (
+                  <div style={{ color: "#9aa6c2", marginTop: 4, lineHeight: 1.35 }}>
+                    {d.note}
                   </div>
                 )}
               </div>
@@ -114,7 +138,9 @@ export default function MonthlyChart({
             <Cell
               key={d.ym}
               fill={color}
-              fillOpacity={partialLast && d.ym === lastYm && !d.forecast ? 0.4 : 1}
+              fillOpacity={
+                partialLast && d.ym === lastRealYm && !d.forecast ? 0.4 : 1
+              }
               // Στρογγυλεμένη κορυφή μόνο αν δεν ακολουθεί κομμάτι πρόβλεψης
               radius={(d.rest > 0 ? [0, 0, 0, 0] : [6, 6, 0, 0]) as unknown as number}
             />
@@ -125,9 +151,10 @@ export default function MonthlyChart({
             <Cell
               key={d.ym}
               fill={color}
-              fillOpacity={0.22}
+              // Οι μήνες πρόβλεψης λίγο πιο έντονοι από το «υπόλοιπο» του τρέχοντα
+              fillOpacity={d.isForecast ? 0.32 : 0.22}
               stroke={color}
-              strokeOpacity={0.6}
+              strokeOpacity={d.isForecast ? 0.85 : 0.6}
               strokeDasharray="4 3"
             />
           ))}

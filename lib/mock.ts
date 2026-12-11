@@ -10,6 +10,7 @@ import type {
   PageRow,
   TimePoint,
 } from "./types";
+import { futureForecasts } from "./forecast";
 
 const ARTICLES: string[] = [
   "Έκτακτο: Ραγδαίες εξελίξεις στο πολιτικό σκηνικό",
@@ -152,9 +153,14 @@ export function mockMonthly(sectionKey?: string | null): MonthlyData {
     return point;
   });
 
+  const curYm = `${now.getFullYear()}${pad(now.getMonth() + 1)}`;
+  const forecasts = hasSection ? [] : futureForecasts(curYm);
+  months.push(...forecasts);
+
   return {
     months,
     partialLast: true,
+    hasForecast: forecasts.length > 0,
     demo: true,
     generatedAt: new Date().toISOString(),
   };

@@ -17,6 +17,7 @@ import type {
 import { guardClient } from "./quotaGuard";
 import { mockRealtime, mockHistorical, mockMonthly } from "./mock";
 import { findSection, NEWS_PATHS } from "./sections";
+import { futureForecasts } from "./forecast";
 
 // Φίλτρο pagePath «αρχίζει με» (BEGINS_WITH)
 function beginsWith(value: string) {
@@ -368,9 +369,15 @@ export async function getMonthly(
     const partialLast =
       months.length > 0 && months[months.length - 1].ym === curYm;
 
+    // Προβλέψεις επόμενου τριμήνου — μόνο για το σύνολο των ειδήσεων
+    // (οι στόχοι του πλάνου είναι συνολικοί, όχι ανά ενότητα).
+    const forecasts = section ? [] : futureForecasts(curYm);
+    months.push(...forecasts);
+
     return {
       months,
       partialLast,
+      hasForecast: forecasts.length > 0,
       demo: false,
       generatedAt: new Date().toISOString(),
     };

@@ -528,9 +528,11 @@ export default function Page() {
           <div className="muted" style={{ fontSize: 12, margin: "0 2px 16px" }}>
             Κάθε στήλη = πλήρης μήνας (1η → τέλος).
             {monthly?.partialLast &&
-              (monthly.months[monthly.months.length - 1]?.forecast
+              (monthly.months.find((m) => m.forecast && !m.isForecast)
                 ? " Τρέχων μήνας: συμπαγές = ολοκληρωμένες ημέρες, θαμπό = πρόβλεψη μήνα (αναλογία ημερών)."
-                : " Ο τελευταίος μήνας είναι σε εξέλιξη (ξεθωριασμένος).")}
+                : " Ο τελευταίος πραγματικός μήνας είναι σε εξέλιξη (ξεθωριασμένος).")}
+            {monthly?.hasForecast &&
+              " Οι διακεκομμένες στήλες (Ιαν–Μαρ 27) είναι ΠΡΟΒΛΕΨΗ, βάσει ιστορικής τάσης + εποχικότητας + μεγάλων γεγονότων του τριμήνου."}
           </div>
 
           {monthly ? (
