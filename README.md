@@ -93,7 +93,7 @@ GA4_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nMIIEv...πολλούς χαρακ�
 
 ### Προστασία πρόσβασης (προαιρετικό αλλά συνιστάται)
 
-Για να μην είναι δημόσιο το URL: στο Vercel → **Settings → Deployment Protection → Vercel Authentication** (απαιτεί login με τον οργανισμό σου), ή βάλε ένα απλό password protection.
+Το production ανοίγει με κοινό κωδικό (`proxy.ts`, `lib/gate.ts`). Μεταβλητές: `PAGE_PASSWORD_HASH` (`salt:scrypt`, όχι ο κωδικός) και `SESSION_SECRET`. Αν λείπουν, το production απαντά 503. Νέο `SESSION_SECRET` αποσυνδέει όλους.
 
 ---
 

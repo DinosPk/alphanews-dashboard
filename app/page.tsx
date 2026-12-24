@@ -10,6 +10,7 @@ import type {
 } from "@/lib/types";
 import { SECTIONS } from "@/lib/sections";
 import { startPolling } from "@/components/polling";
+import { gateFetch } from "@/lib/gateFetch";
 import TrendChart from "@/components/TrendChart";
 import MonthlyChart from "@/components/MonthlyChart";
 import { exportMonthlyPdf, type ExportChart } from "@/lib/exportMonthly";
@@ -97,7 +98,7 @@ export default function Page() {
 
   const loadRealtime = useCallback(async () => {
     try {
-      const res = await fetch("/api/realtime", { cache: "no-store" });
+      const res = await gateFetch("/api/realtime", { cache: "no-store" });
       setRt(await res.json());
     } catch {
       /* αγνόησε προσωρινό σφάλμα δικτύου */
@@ -106,7 +107,7 @@ export default function Page() {
 
   const loadHistorical = useCallback(async (r: RangeKey, s: string) => {
     try {
-      const res = await fetch(`/api/historical?range=${r}&section=${s}`, {
+      const res = await gateFetch(`/api/historical?range=${r}&section=${s}`, {
         cache: "no-store",
       });
       setHist(await res.json());
@@ -117,7 +118,7 @@ export default function Page() {
 
   const loadMonthly = useCallback(async (s: string) => {
     try {
-      const res = await fetch(`/api/monthly?section=${s}`, {
+      const res = await gateFetch(`/api/monthly?section=${s}`, {
         cache: "no-store",
       });
       setMonthly(await res.json());
