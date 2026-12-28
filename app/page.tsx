@@ -9,6 +9,7 @@ import type {
   KpiValue,
 } from "@/lib/types";
 import { SECTIONS } from "@/lib/sections";
+import { startPolling } from "@/components/polling";
 import TrendChart from "@/components/TrendChart";
 import MonthlyChart from "@/components/MonthlyChart";
 import { exportMonthlyPdf, type ExportChart } from "@/lib/exportMonthly";
@@ -125,31 +126,17 @@ export default function Page() {
     }
   }, []);
 
-  // Top ειδήσεις (τελευταία ώρα): auto-refresh κάθε 60"
+  // Top ειδήσεις (τελευταία ώρα): auto-refresh κάθε 2'
   useEffect(() => {
     loadRealtime();
-    // Όχι κλήσεις όταν το tab είναι κρυφό· ανανέωση μόλις ξαναφανεί.
-    const id = setInterval(() => {
-      if (!document.hidden) loadRealtime();
-    }, 60000);
-    const onVis = () => {
-      if (!document.hidden) loadRealtime();
-    };
-    document.addEventListener("visibilitychange", onVis);
-    return () => {
-      clearInterval(id);
-      document.removeEventListener("visibilitychange", onVis);
-    };
+    return startPolling(loadRealtime, 120_000);
   }, [loadRealtime]);
 
-  // Ιστορικά: φόρτωση σε αλλαγή εύρους/ενότητας + auto-refresh κάθε 3'
+  // Ιστορικά: φόρτωση σε αλλαγή εύρους/ενότητας + auto-refresh κάθε 10'
   useEffect(() => {
     setHist(null); // skeleton μόνο στην αρχική φόρτωση/αλλαγή
     loadHistorical(range, section);
-    const id = setInterval(() => {
-      if (!document.hidden) loadHistorical(range, section);
-    }, 180000);
-    return () => clearInterval(id);
+    return startPolling(() => loadHistorical(range, section), 600_000);
   }, [range, section, loadHistorical]);
 
   // Μηνιαία στοιχεία: φόρτωση όταν ανοίγει το tab ή αλλάζει ενότητα + refresh/30'
@@ -157,10 +144,7 @@ export default function Page() {
     if (view !== "monthly") return;
     setMonthly(null);
     loadMonthly(section);
-    const id = setInterval(() => {
-      if (!document.hidden) loadMonthly(section);
-    }, 1800000);
-    return () => clearInterval(id);
+    return startPolling(() => loadMonthly(section), 1_800_000);
   }, [view, section, loadMonthly]);
 
   // Υπολογισμός μεταβολής ανά άρθρο σε σχέση με την προηγούμενη ανανέωση
@@ -571,7 +555,7 @@ export default function Page() {
       <div className="footer">
         <span>
           Πηγή: Google Analytics 4{isDemo ? " (demo δεδομένα)" : ""} ·
-          Αυτόματη ανανέωση: ειδήσεις κάθε 60″, ιστορικά κάθε 3′
+          Αυτόματη ανανέωση: ειδήσεις κάθε 2′, ιστορικά κάθε 10′
         </span>
         <span>
           {rt

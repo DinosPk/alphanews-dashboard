@@ -14,6 +14,7 @@ import type {
   ChannelRow,
   TimePoint,
 } from "./types";
+import { hasOAuth, hasServiceAccount, isConfigured, propertyId } from "./ga4Env";
 import { guardClient } from "./quotaGuard";
 import { mockRealtime, mockHistorical, mockMonthly } from "./mock";
 import { findSection, NEWS_PATHS } from "./sections";
@@ -39,18 +40,6 @@ function scopeFilter(section: { pathContains: string } | null) {
 
 
 
-const propertyId = process.env.GA4_PROPERTY_ID;
-
-const hasOAuth = Boolean(
-  process.env.GA4_OAUTH_CLIENT_ID &&
-    process.env.GA4_OAUTH_CLIENT_SECRET &&
-    process.env.GA4_OAUTH_REFRESH_TOKEN
-);
-
-const hasServiceAccount = Boolean(
-  process.env.GA4_CREDENTIALS_JSON ||
-    (process.env.GA4_CLIENT_EMAIL && process.env.GA4_PRIVATE_KEY)
-);
 
 // Όλες οι κλήσεις περνούν από τον φύλακα quota (lib/quotaGuard.ts).
 function buildClient(): BetaAnalyticsDataClient | null {
@@ -97,9 +86,8 @@ function buildRawClient(): BetaAnalyticsDataClient | null {
   }
 }
 
-export function isConfigured(): boolean {
-  return Boolean(propertyId && (hasOAuth || hasServiceAccount));
-}
+
+export { isConfigured };
 
 const property = `properties/${propertyId}`;
 

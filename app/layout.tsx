@@ -1,3 +1,4 @@
+import { IdleNotice } from "@/components/polling";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
@@ -21,7 +22,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="el">
-      <body>{children}</body>
+      <body>{children}<IdleNotice /></body>
     </html>
   );
 }

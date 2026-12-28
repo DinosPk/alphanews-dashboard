@@ -13,9 +13,17 @@
 //    instance (αν υπάρχει) αντί για DEMO.
 
 import { unstable_cache } from "next/cache";
-import { isConfigured } from "./ga4";
+import { isConfigured } from "./ga4Env";
 
 const lastGood = new Map<string, unknown>();
+
+/** Πότε υπολογίστηκε κάθε αποτέλεσμα (για το πόσο θα μείνει στο CDN, βλ. lib/cdn.ts). */
+const bornAt = new WeakMap<object, number>();
+export const ageSeconds = (d: object) => (Date.now() - (bornAt.get(d) ?? 0)) / 1000;
+export function stamped<T extends object>(e: { data: T; at: number }): T {
+  bornAt.set(e.data, e.at);
+  return e.data;
+}
 
 class DemoResult extends Error {
   constructor(public result: unknown) {
@@ -31,16 +39,17 @@ export async function cachedGA4<T extends { demo: boolean }>(
   const k = key.join("|");
   const live = isConfigured();
   try {
-    const res = await unstable_cache(
+    const entry = await unstable_cache(
       async () => {
         const r = await fetcher();
         // Με credentials, demo = σφάλμα GA4 (π.χ. quota). Μην το κρατήσεις.
         if (live && r.demo) throw new DemoResult(r);
-        return r;
+        return { data: r, at: Date.now() };
       },
-      ["ga4", ...key],
+      ["ga4-v2", ...key],
       { revalidate: ttlSeconds, tags: ["ga4"] }
     )();
+    const res = stamped(entry);
     lastGood.set(k, res);
     return res;
   } catch (err) {
